@@ -3,8 +3,15 @@ using MiniErp.API.Middleware;
 using MiniErp.Application.Interfaces;
 using MiniErp.Application.Services;
 using MiniErp.Infrastructure.Persistence;
+using MiniErp.Infrastructure.BackgroundJobs;
+using MiniErp.Infrastructure.Services;
+using QuestPDF.Infrastructure;
+
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Konfigurasi Lisensi Gratis QuestPDF (Community)
+QuestPDF.Settings.License = LicenseType.Community;
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -37,6 +44,11 @@ builder.Services.AddScoped<IApplicationDbContext>(provider =>
 
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
+builder.Services.AddScoped<IStockReportExportService, StockReportExportService>();
+
+// Background Worker & In-Memory Snapshot Store
+builder.Services.AddSingleton<ILowStockAlertStore, LowStockAlertStore>();
+builder.Services.AddHostedService<LowStockMonitorWorker>();
 
 var app = builder.Build();
 
