@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using MiniErp.API.Middleware;
 using MiniErp.Application.Interfaces;
+using MiniErp.Application.Services;
 using MiniErp.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,7 +10,22 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Registrasi PostgreSQL (Neon) & IApplicationDbContext
+// Global Exception Handler (RFC 7807 ProblemDetails)
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
+// CORS untuk React Dev Server & Production Frontend
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("FrontendPolicy", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
+
+// Database & Application Services
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' tidak ditemukan.");
 
@@ -18,7 +35,11 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IApplicationDbContext>(provider =>
     provider.GetRequiredService<AppDbContext>());
 
+builder.Services.AddScoped<IInventoryService, InventoryService>();
+
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
@@ -27,10 +48,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors("FrontendPolicy");
 app.UseAuthorization();
 app.MapControllers();
 
-// Eksekusi Automatic Database Seeder saat startup
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
