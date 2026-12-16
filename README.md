@@ -46,38 +46,15 @@ mini-erp-inventory/
 
 Saat dua admin memproses pengiriman (Outbound) atau penerimaan (Receive) pada barang yang sama secara bersamaan, sistem menjamin atomisitas data dan menolak transaksi yang menggunakan versi baris kedaluwarsa dengan HTTP 409 Conflict.
 
-```mermaid
-%%{init: {'sequence': {'actorMargin': 35, 'messageMargin': 30, 'wrap': true, 'width': 150}}}%%
-sequenceDiagram
-    autonumber
-    actor AdminA as Admin A<br/>(Request 1)
-    actor AdminB as Admin B<br/>(Request 2)
-    participant Service as InventoryService<br/>(ACID Tx)
-    participant DB as PostgreSQL<br/>(WarehouseStocks)
+| No | Tahap | Admin A (Request 1) | Admin B (Request 2) | Status Database (`WarehouseStocks`) |
+| ------------- | ------------- | ------------- | ------------- | ------------- |
+| 1 | **Awal** | - | - | `Quantity = 5`, `xmin = 1042` |
+| 2 | **Read** | `BEGIN` & `SELECT` (baca `xmin = 1042`) | `BEGIN` & `SELECT` (baca `xmin = 1042`) | `Quantity = 5`, `xmin = 1042` |
+| 3 | **Validasi** | Lolos cek domain (`5 >= 3`) | Lolos cek domain (`5 >= 3`) | Belum ada perubahan |
+| 4 | **Write A** | `UPDATE ... WHERE xmin = 1042` → **Sukses (1 row)** | Menunggu / paralel | `Quantity = 2`, **`xmin = 1043`** |
+| 5 | **Write B** | `COMMIT` → **200 OK** | `UPDATE ... WHERE xmin = 1042` → **Gagal (0 row)** | `Quantity = 2`, `xmin = 1043` |
+| 6 | **Akhir** | Selesai | `ROLLBACK` → **409 Conflict (ProblemDetails)** | Data tetap konsisten (`Quantity = 2`) |
 
-    Note over DB: Stok Awal:<br/>Quantity = 5, xmin = 1042
-
-    AdminA->>Service: POST /outbound (Qty: 3)
-    AdminB->>Service: POST /outbound (Qty: 3)
-
-    Service->>DB: BEGIN TRANSACTION (Admin A)
-    Service->>DB: SELECT * FROM WarehouseStocks<br/>(xmin = 1042)
-    Service->>DB: BEGIN TRANSACTION (Admin B)
-    Service->>DB: SELECT * FROM WarehouseStocks<br/>(xmin = 1042)
-
-    Note over Service: Domain Check: 5 >= 3<br/>(Lolos di kedua thread)
-
-    AdminA->>DB: UPDATE WarehouseStocks<br/>SET Quantity = 2<br/>WHERE Id = @id AND xmin = 1042
-    DB-->>AdminA: 1 row affected<br/>(xmin naik menjadi 1043)
-    AdminA->>DB: INSERT INTO StockMovements<br/>& COMMIT
-    AdminA-->>AdminA: 200 OK (Sisa Stok: 2)
-
-    AdminB->>DB: UPDATE WarehouseStocks<br/>SET Quantity = 2<br/>WHERE Id = @id AND xmin = 1042
-    DB-->>AdminB: 0 rows affected<br/>(xmin saat ini 1043 != 1042)
-    DB-->>Service: Throw DbUpdateConcurrencyException
-    Service->>DB: ROLLBACK TRANSACTION (Admin B)
-    Service-->>AdminB: 409 Conflict<br/>(RFC 7807 ProblemDetails)
-```
 
 ## Tech Stack & Arsitektur Deployment
 
