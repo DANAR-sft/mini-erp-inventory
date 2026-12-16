@@ -24,13 +24,13 @@ jobs:
           dotnet-version: '11.0.x'
 
       - name: Restore Dependencies
-        run: dotnet restore MiniErp.sln
+        run: dotnet restore MiniErp.slnx
 
       - name: Build Solution
-        run: dotnet build MiniErp.sln --configuration Release --no-restore
+        run: dotnet build MiniErp.slnx --configuration Release --no-restore
 
       - name: Run Automated Unit Tests
-        run: dotnet test MiniErp.sln --configuration Release --no-build --verbosity normal
+        run: dotnet test MiniErp.slnx --configuration Release --no-build --verbosity normal
 
   frontend-ci:
     name: Frontend (TypeScript Check & Vite Build)
@@ -46,7 +46,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '26.x'
           cache: 'npm'
           cache-dependency-path: './frontend/package-lock.json'
 
