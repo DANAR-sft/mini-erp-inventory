@@ -45,11 +45,15 @@ const formatRupiah = (value: number) =>
 interface InventoryStockTableProps {
   lowStockOnly: boolean;
   onLowStockOnlyChange: (value: boolean) => void;
+  onSelectOutbound: (stock: WarehouseStock) => void;
+  onSelectTransfer: (stock: WarehouseStock) => void;
 }
 
 export function InventoryStockTable({
   lowStockOnly,
   onLowStockOnlyChange,
+  onSelectOutbound,
+  onSelectTransfer,
 }: InventoryStockTableProps) {
   const [searchInput, setSearchInput] = useState('');
   const [selectedWarehouseId, setSelectedWarehouseId] = useState<string>('');
@@ -167,8 +171,35 @@ export function InventoryStockTable({
           );
         },
       }),
+      columnHelper.display({
+        id: 'actions',
+        header: 'Mutasi Stok',
+        cell: (info) => {
+          const row = info.row.original;
+          return (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onSelectOutbound(row)}
+                disabled={row.quantity === 0}
+                className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Kirim
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectTransfer(row)}
+                disabled={row.quantity === 0}
+                className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Transfer
+              </button>
+            </div>
+          );
+        },
+      }),
     ]),
-    []
+    [onSelectOutbound, onSelectTransfer]
   );
 
   const table = useTable({

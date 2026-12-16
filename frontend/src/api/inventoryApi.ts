@@ -2,7 +2,11 @@ import { apiClient } from './axiosClient';
 import type {
   InventoryQueryParams,
   LowStockSnapshot,
+  OutboundStockPayload,
   PagedResult,
+  ProductOption,
+  SupplierOption,
+  TransferStockPayload,
   WarehouseOption,
   WarehouseStock,
 } from '../types/erp';
@@ -55,5 +59,24 @@ export const inventoryApi = {
     link.click();
     link.remove();
     window.URL.revokeObjectURL(url);
+  },
+
+  getProducts: async (): Promise<ProductOption[]> => {
+    const { data } = await apiClient.get<ProductOption[]>('/master-data/products');
+    return data;
+  },
+
+  getSuppliers: async (): Promise<SupplierOption[]> => {
+    const { data } = await apiClient.get<SupplierOption[]>('/master-data/suppliers');
+    return data;
+  },
+
+  recordOutbound: async (payload: OutboundStockPayload): Promise<WarehouseStock> => {
+    const { data } = await apiClient.post<WarehouseStock>('/inventory/outbound', payload);
+    return data;
+  },
+
+  transferStock: async (payload: TransferStockPayload): Promise<void> => {
+    await apiClient.post('/inventory/transfer', payload);
   },
 };

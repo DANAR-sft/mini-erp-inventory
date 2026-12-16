@@ -2,16 +2,20 @@ import { useState } from 'react';
 import { Boxes, ClipboardList, Warehouse } from 'lucide-react';
 import { InventoryStockTable } from './features/inventory/InventoryStockTable';
 import { LowStockAlertBanner } from './features/inventory/LowStockAlertBanner';
+import { OutboundStockModal, TransferStockModal } from './features/inventory/StockActionModals';
+import { PurchaseOrderList } from './features/purchase-orders/PurchaseOrderList';
+import type { WarehouseStock } from './types/erp';
 
 type ActiveTab = 'inventory' | 'purchase-orders';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('inventory');
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [outboundTarget, setOutboundTarget] = useState<WarehouseStock | null>(null);
+  const [transferTarget, setTransferTarget] = useState<WarehouseStock | null>(null);
 
   return (
     <div className="min-h-screen bg-slate-100/80 text-slate-900">
-      {/* Top Navbar */}
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
@@ -28,7 +32,6 @@ export function App() {
             </div>
           </div>
 
-          {/* Tab Navigation */}
           <nav className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
             <button
               type="button"
@@ -58,7 +61,6 @@ export function App() {
         </div>
       </header>
 
-      {/* Main Workspace */}
       <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
         <LowStockAlertBanner
           onFilterLowStock={() => {
@@ -71,13 +73,20 @@ export function App() {
           <InventoryStockTable
             lowStockOnly={lowStockOnly}
             onLowStockOnlyChange={setLowStockOnly}
+            onSelectOutbound={setOutboundTarget}
+            onSelectTransfer={setTransferTarget}
           />
         ) : (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-            Modul Purchase Order Dinamis & Penerimaan Barang akan kita bangun di Fase 4 Bagian 2.
-          </div>
+          <PurchaseOrderList />
         )}
       </main>
+
+      {outboundTarget && (
+        <OutboundStockModal stock={outboundTarget} onClose={() => setOutboundTarget(null)} />
+      )}
+      {transferTarget && (
+        <TransferStockModal stock={transferTarget} onClose={() => setTransferTarget(null)} />
+      )}
     </div>
   );
 }
