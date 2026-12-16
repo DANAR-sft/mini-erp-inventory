@@ -6,6 +6,10 @@ Dirancang untuk menangani alur transaksi gudang berintegritas tinggi—mencegah 
 
 ---
 
+## Live Web
+
+https://mini-erp-inventory-ochre.vercel.app/
+
 ## Fitur Utama
 
 * **Multi-Warehouse Inventory & Ledger:** Pelacakan saldo stok per gudang disertai pencatatan mutasi historis (`Inbound`, `Outbound`, `TransferIn`, `TransferOut`) yang tidak dapat diubah (*immutable audit ledger*).
