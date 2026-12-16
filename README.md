@@ -104,7 +104,7 @@ Bash/Powershell
 cd frontend
 npm install
 
-# Buat file .env.local berisi: VITE_API_BASE_URL=http://localhost:5000/api
+# Buat file .env.local berisi: VITE_API_BASE_URL=http://localhost:5000/api (sesuaikan port pada output terminal)
 npm run dev
 ```
 
